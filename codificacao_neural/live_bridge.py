@@ -30,6 +30,8 @@ class ObservationExpired(TimeoutError):
 
 class LiveBridge:
     def __init__(self, model_path, expected_hash, audit_path, max_age=2.0, signals=('pulse_rate',)):
+        # O modelo carrega uma vez por sessão, antes de escutar o monitor.
+        # Os tempos de abertura/conformidade não são tempos de inferência.
         if (not isinstance(signals, (list, tuple)) or not signals or
                 len(set(signals)) != len(signals) or any(s not in VITAL_SIGNALS for s in signals)):
             raise ValueError('Select distinct supported monitor signals')
@@ -58,6 +60,8 @@ class LiveBridge:
         self.server = None
         self.gateway = None
         self.latest = {}
+        # latest guarda no máximo uma observação por variável; pending associa
+        # uma captura física em voo ao ID, à origem e aos tempos de preparação.
         self.next_signal_index = 0
         self.pending = None
         self.active = None
@@ -174,6 +178,8 @@ class LiveBridge:
                 self.counts['messages_without_selected_signals'] += 1
             for signal in self.signals:
                 rows = [r for r in records if r['signal'] == signal]
+                # Ausência em um envelope não equivale a uma leitura inválida.
+                # Só uma invalidação explícita afeta a validade daquele sinal.
                 if not rows:
                     self.signal_counts[signal]['absent_messages'] += 1
                     if signal == 'pulse_rate':
@@ -234,6 +240,8 @@ class LiveBridge:
                   signals=list(active['sources']), reason=reason)
 
     def next_json(self):
+        # Consumido pelo MATLAB. Seleciona a próxima variável em rodízio,
+        # descarta leituras vencidas e gera bits NC1 para o modulador clássico.
         with self.lock:
             if self.stop_event.is_set():
                 raise RuntimeError('Listener stopped; restart explicitly')
@@ -322,6 +330,8 @@ class LiveBridge:
 
     def receive_json(self, aligned_json):
         """Integrate Manchester RX; TX is used only for post-decode BER evaluation."""
+        # A reconstrução começa nas amostras adquiridas. Os bits TX guardados
+        # entram apenas na comparação de BER, não na entrada do decoder.
         rx_entered = time.monotonic()
         rx_timer = time.perf_counter()
         with self.lock:
@@ -421,6 +431,8 @@ class LiveBridge:
             return json.dumps(result)
 
     def _envelope(self, observations):
+        # O gateway não precisa conhecer NC1: recebe a mesma estrutura do
+        # legado. Marcadores de ausência não são novas leituras numéricas.
         variables = [dict(name=SIGNALS[s]['panel_name'], value=str(value), unit=SIGNALS[s]['unit'])
                      for s, value in observations.items()]
         cleared = []
@@ -441,6 +453,8 @@ class LiveBridge:
             'type': 'Monitor Measurements', 'variables': variables, 'alarms': []}), cleared
 
     def _send(self, envelope, received, timings=None):
+        # O relógio termina no retorno de sendall, não em um ACK do painel.
+        # A sessão usa uma conexão local reutilizável, não um socket por leitura.
         timings = {} if timings is None else timings
         if self.gateway is None:
             with measure(timings, 'gateway_connect_seconds'):

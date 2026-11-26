@@ -1,4 +1,6 @@
 classdef NeuralAfgController < handle
+    % Separa o ciclo de saída do AFG do ciclo lógico das observações.
+    % Não abre VISA e não escolhe amplitude, offset ou forma de onda.
     % Command lifecycle only; the runner verifies hardware before construction.
     % The injected writer allows tests without instruments or VISA.
     properties (Access = private)

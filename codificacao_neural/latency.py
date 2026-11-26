@@ -28,6 +28,7 @@ MATLAB_METRICS = (
 @contextmanager
 def measure(metrics, name):
     """Record elapsed time even when the measured operation fails."""
+    # perf_counter mede duração local; não sincroniza relógios entre processos.
     start = time.perf_counter()
     try:
         yield

@@ -1,0 +1,32 @@
+duvidas da explicacao da proposta e do artigo:
+- oq é fifo/lote?
+- o alinhamento rx tambem existe no fluxo sem camada neural certo?
+- oque são/para que servem as etapa de validação da origem e fila por variavel do fluxo neural?
+- se todos os bits foram reconstruidos corretamente oq signfica os 95.43% de leituras elegiveis?
+
+considerações do artigo:
+- tente deixar mais natural, menos parecido com oq uma ia escreveria. leia os ~/Downloads/vicios_de_escrita_llms.md
+para entender vicios e tente evita-los
+- de menos enfoque nas limitações da proposta atual citadas na introdução,
+em especial nessa parte aqui: "A learned representation is not, by
+itself, such a safeguard. For example, Kanter et al. studied
+key exchange through neural synchronization [5], while Abadi
+and Andersen studied learned encryption with a shared key
+and an adversarial training objective [6]. Our encoder has
+neither a secret key nor an adversary in its objective. Its 256
+deterministic byte mappings could be tabulated from known
+inputs; exact reconstruction is evidence of fidelity, not secrecy.".
+diga algo que envolva que embora que haja limitações na abordagem 
+no quesito segurança o foco é provar a capacidade de codificação e decodificação
+consistente e pelo enlace VLC
+- verifique no artigo de referencia (/home/murilo/source/vlc/bibliography/1571377885 paper (1).pdf) usa pronome na 1 pessoa
+do singular ou plural. se nao, tambem remova do artigo, deixando ele mais impessoal e adequado para rigor academico
+- gere uma conclusao mais elaborada exaltando a reconstruçao correta de todos os bits enviados e a baixa latencia, indicando
+um caminho promissor salvo as devidas limitações de segurança e criptografia.
+- adicione abaixo do titulo os nomes dos autores, laboratorio/referencia institucional e emails analogo ao artigo de ref:
+nomes: Murilo B. dos Passos, Gabriel L.G Luz and Jair A. Lima Silva
+laboratorio/referencia institucional: mesmo do artigo referencia
+emails: murilo.passos@edu.ufes.br, jair.silva@ufes.br
+- mude a distancia do led para o fotoreceptor para 2,4 metros nas aquisicoes feitas
+- adicione a imagem 3 do artigo de referencia ao meu, diga a origem e que as bombas de infusao
+nao foram utilizadas nesse trabalho

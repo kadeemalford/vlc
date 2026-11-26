@@ -1,8 +1,9 @@
 function run_neural_monitor(scopeVisa, repo, opts)
-%RUN_NEURAL_MONITOR Opt-in monitor PHY -> legacy gateway research entrypoint.
-% Uses the verified prototype PHY, not the full legacy hardware initializer.
-% External Python IPC server must be started manually. No pyenv or training.
-% Continuous AFG by default: first safe upload OFF, then ON until run termination.
+%RUN_NEURAL_MONITOR Executa o trecho físico do caminho neural de pesquisa.
+% Reusa o PHY do protótipo e uma VISA aberta. Não chama o inicializador
+% do legado, não treina a rede e não executa Python dentro do MATLAB.
+% No modo contínuo, o primeiro upload ocorre com AFG OFF; depois a saída
+% permanece ligada entre capturas até encerrar.
 arguments
     scopeVisa
     repo
@@ -79,6 +80,8 @@ matlabAudit = fullfile(opts.outDir, 'matlab_events.jsonl');
 assert(~isfile(matlabAudit), 'MATLAB timing audit already exists');
 startupTimer = tic;
 bridge = NeuralBridgeClient(opts.controlPort, opts.controlToken);
+% O token é só para a sessão local. A inicialização confere o contrato e
+% o hash do modelo antes de aceitar observações do monitor.
 startupTimings.matlab_ipc_connect_seconds = toc(startupTimer);
 bridgeCleanup = onCleanup(@() bridge.close()); %#ok<NASGU>
 startupTimer = tic;
@@ -133,6 +136,8 @@ while toc(runTimer) < opts.seconds
     timingField = 'matlab_baseband_seconds';
     stageTimer = tic;
     try
+        % A entrada do Manchester já são os bits NC1: não acrescentar
+        % o cabeçalho ASCII do caminho sem codec.
         tx = encoder.generateBaseBandSignal(tx_bits');
         tx_samples = double(tx.getSamples());
         assert(tx.getSampleRate() == 10e6 && numel(tx_bits) == 392, 'Unexpected TX');
@@ -159,6 +164,8 @@ while toc(runTimer) < opts.seconds
         timingField = 'matlab_sync_seconds';
         stageTimer = tic;
         normalized = SignalUtils.normalizeSignal(rx);
+        % O TX dá a referência de sincronização e polaridade. O recorte
+        % resultante continua sendo RX físico; só ele volta ao Python.
         [candidate, sync_info] = synchronize_capture_samples( ...
             tx_samples, normalized.getSamples(), .5);
         assert(sync_info.accepted, 'PHY synchronization rejected');
@@ -201,6 +208,8 @@ while toc(runTimer) < opts.seconds
         request.message_id, request.fragment_index + 1));
     assert(~isfile(filename), 'Capture already exists');
     saveTimer = tic;
+    % Preserva a evidência física, inclusive em falha, para recontar bits.
+    % O tempo de salvar só fica conhecido após o save e vai ao JSONL MATLAB.
     save(filename, 'tx_bits', 'tx_samples', 'rx_raw', 'rx_aligned', ...
         'rx_sample_rate', 'tx_sample_rate', 'sps', 'bit_rate', 'sync_info', ...
         'status', 'stage', 'error_message', 'metadata_json', 'started_at_utc', 'matlab_timings', '-v7');

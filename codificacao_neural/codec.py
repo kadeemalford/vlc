@@ -23,6 +23,8 @@ class ByteAutoencoder(nn.Module):
         self.decoder = nn.Sequential(nn.Linear(16, 32), nn.Tanh(), nn.Linear(32, 8))
 
     def latent(self, bits):
+        # No enlace saem bits duros (0/1). Só durante o treinamento o
+        # gradiente usa a aproximação contínua da sigmoide.
         soft = torch.sigmoid(self.encoder(bits * 2 - 1))
         hard = (soft >= .5).to(soft.dtype)
         return soft + (hard - soft).detach()  # hard forward, straight-through gradient
@@ -32,12 +34,16 @@ class ByteAutoencoder(nn.Module):
 
 
 def encode(model, payload):
+    # Cada linha é um byte de origem (MSB primeiro). A rede gera 16 bits
+    # por linha; packbits empacota esses bits em dois bytes latentes.
     with torch.no_grad():
         bits = (model.latent(torch.from_numpy(byte_bits(payload))).numpy() >= .5).astype(np.uint8)
     return np.packbits(bits.reshape(-1)).tobytes()
 
 
 def decode(model, latent):
+    # Operação inversa sobre os latentes recebidos, não sobre a fonte TX.
+    # O limiar zero é aplicado aos logits de saída, sem precisar de sigmoide.
     if len(latent) % 2:
         raise ValueError('Latent byte length must be even')
     bits = np.unpackbits(np.frombuffer(latent, dtype=np.uint8)).reshape(-1, 16).astype(np.float32)
@@ -47,6 +53,8 @@ def decode(model, latent):
 
 
 def conformance(model):
+    # O teste cobre o próprio alfabeto de treino; verifica a tabela aprendida,
+    # não generalização a novos pacientes ou robustez ao canal óptico.
     alphabet = bytes(range(256))
     latent = encode(model, alphabet)
     recovered = decode(model, latent)
@@ -56,6 +64,8 @@ def conformance(model):
 
 
 def fit(seed=42, steps=3000):
+    # Lote único com todos os bytes possíveis. Não há sinal médico nem
+    # modelo de canal na função de treinamento.
     if seed < 0 or steps < 1:
         raise ValueError('Seed must be nonnegative; steps must be positive')
     torch.set_num_threads(1)
@@ -82,6 +92,8 @@ def save_model(model, path):
 
 
 def load_model(path):
+    # Inferência usa os pesos congelados. Se a rede não reconstruir o
+    # alfabeto inteiro de forma unívoca, a sessão não deve transmitir.
     checkpoint = torch.load(path, map_location='cpu', weights_only=True)
     if checkpoint.get('format') != 'vlc_neural_byte_codec_v1':
         raise ValueError('Unsupported codec format')

@@ -44,6 +44,8 @@ def duration(row, name):
 
 
 def distribution(rows, names):
+    # Nulo significa etapa não medida, nunca zero. O relatório mostra n e
+    # faltantes e só converte as durações válidas de segundos para ms.
     result = {}
     for name in names:
         values = [value * 1000 for row in rows if (value := duration(row, name)) is not None]
@@ -85,6 +87,8 @@ def cadence(rows):
 
 
 def build_report(session):
+    # Relaciona registros da mesma sessão pelo ID/fragmento, sem tocar na
+    # bancada. O relatório agrega os eventos; não redecodifica os MATs.
     session = Path(session)
     rows, warnings = read_events(session/'events.jsonl')
     created = [r for r in rows if r.get('event') == 'created']
@@ -159,6 +163,8 @@ def build_report(session):
             if (type(n) is not int or type(errors) is not int or n != 392 or not 0 <= errors <= n):
                 raise ValueError('Invalid observed bit-error counts')
         bits = sum(r['evaluated_bits'] for r in evaluable)
+        # BER usa só RX avaliável; W/A mede o que saiu entre as elegíveis,
+        # enquanto W/P condiciona o resultado à preparação do pacote.
         errors = sum(r['bit_errors'] for r in evaluable)
         eligible = sum(r.get('eligible') is True for r in sources)
         stats = dict(source_observations=len(sources), source_eligible=eligible,

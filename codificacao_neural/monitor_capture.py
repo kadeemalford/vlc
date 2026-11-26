@@ -27,6 +27,8 @@ class MllpFramer:
         self.limit = max_message_bytes
 
     def feed(self, data):
+        # TCP não preserva mensagens: um bloco pode trazer apenas um pedaço
+        # ou vários envelopes. O buffer só libera um HL7 após o delimitador final.
         self.buffer.extend(data)
         messages = []
         while self.buffer:

@@ -31,6 +31,8 @@ class Controller:
         self.started = False
 
     def dispatch(self, request):
+        # Requisições do MATLAB: hello negocia o contrato, init carrega pesos,
+        # start abre a entrada do monitor, next/receive trocam dados do enlace.
         command = request['command']
         if command == 'hello':
             return dict(protocol=PROTOCOL, model_sha256=self.model_hash, monitor_started=self.started,
@@ -104,6 +106,8 @@ def handle_connection(connection, controller, token):
 
 
 def serve(model_path, model_hash, port):
+    # Este serviço só oferece a ponte IPC local. A porta do monitor é separada
+    # e só é aberta depois do pedido explícito de start.
     if sha256(model_path) != model_hash:
         raise ValueError('Frozen model hash mismatch')
     controller = Controller(model_path, model_hash)

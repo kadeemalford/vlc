@@ -28,6 +28,8 @@ VITAL_SIGNALS = ('heart_rate', 'oxygen_saturation', 'pulse_rate')
 
 
 def parse_observations(message, signals=None):
+    # O caminho online passa uma lista explícita. Pressão fica disponível
+    # apenas no diagnóstico histórico; não entra na fila do ensaio.
     selected = tuple(SIGNALS if signals is None else signals)
     if not selected or any(signal not in SIGNALS for signal in selected):
         raise ValueError('Unsupported monitor signals')
@@ -84,6 +86,7 @@ def parse_observations(message, signals=None):
 
 
 def compact_observation(record):
+    # Mantém os mesmos 10 bytes do formato compacto do legado (ex.: !#MDPR0074).
     spec = SIGNALS[record['signal']]
     value = record['value']
     if not record['eligible'] or not isinstance(value, int) or not 1 <= value <= spec['maximum']:
@@ -92,6 +95,8 @@ def compact_observation(record):
 
 
 def parse_compact(source, expected_signal):
+    # Após o decoder, verifica tanto o valor representável quanto o tipo
+    # esperado: PR e HR não são intercambiáveis, mesmo com números iguais.
     spec = SIGNALS[expected_signal]
     if not re.fullmatch(rb'!#MD' + spec['abbreviation'].encode() + rb'[0-9]{4}', source):
         raise ValueError('Unexpected compact monitor signal')

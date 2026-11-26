@@ -1,6 +1,8 @@
 classdef NeuralBridgeClient < handle
     % Persistent loopback JSON IPC. Compatible with MATLAB R2021a tcpclient.
     % No pyenv, shell execution, instrument ownership, or medical commands.
+    % É um cliente de troca de dados entre processos no mesmo PC: manda RX
+    % ao Python e recebe bits de TX. Não controla diretamente o instrumento.
     properties (Access = private)
         transport
         token
@@ -17,6 +19,8 @@ classdef NeuralBridgeClient < handle
         end
 
         function initialize(obj, modelHash, outDir, maxAge, signals)
+            % Falha cedo se o Python estiver com uma versão da ponte ou
+            % modelo diferente do esperado para a sessão.
             if nargin < 5, signals = {'pulse_rate'}; end
             hello = obj.call(struct('command', 'hello'));
             assert(strcmp(hello.model_sha256, modelHash), 'Frozen model mismatch');
