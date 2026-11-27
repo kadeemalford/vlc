@@ -76,7 +76,7 @@ def plot_eye(frames, phase, lo, hi):
         eye.axvline(x, ls=":", lw=1, color="tab:red")
     limit = max(1.5, np.ceil(2*np.abs(frames).max()/COUNTS_PER_AU)/2)
     eye.set(xlabel="Time (bit periods)", ylabel="Amplitude (a.u.)",
-            title="(a) Manchester eye", ylim=(-limit, limit))
+            title="(a) Eye diagram", ylim=(-limit, limit))
     for v, color, name in ((lo, "#126782", "Low"), (hi, "#b54817", "High")):
         v = v / COUNTS_PER_AU
         hist.hist(v, bins=np.arange(-128.5, 128.5)/COUNTS_PER_AU, density=True, color=color,
